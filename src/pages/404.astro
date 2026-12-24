@@ -1,0 +1,36 @@
+---
+import Base from '../layouts/Base.astro';
+import Workbench from '../components/Workbench.astro';
+---
+
+<Base title="Page not found" description="That page does not exist. Find the work, commissions and home page from here." noindex>
+  <section class="missing">
+    <div class="wrap missing-grid">
+      <div class="stack" style="--flow: var(--s-3)">
+        <h1>That piece isn't on the bench.</h1>
+        <p class="lede">
+          There is no page at this address. It may have moved, or the link may have been mistyped.
+        </p>
+        <div class="actions">
+          <a class="btn btn--primary" href="/work">See the work</a>
+          <a class="btn" href="/commissions">Commission a piece</a>
+        </div>
+        <p><a href="/">Back to the home page</a></p>
+      </div>
+      <div class="bench-panel">
+        <Workbench empty />
+      </div>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .missing { padding-block: clamp(2.5rem, 1rem + 6vw, 6rem) var(--s-5); }
+  .missing-grid { display: grid; gap: var(--s-4); align-items: center; }
+  .missing h1 { max-width: 12ch; }
+  .bench-panel { background: var(--panel); border: 1px solid var(--rule); border-radius: var(--radius); aspect-ratio: 4 / 3; width: 100%; max-width: 30rem; }
+  @media (min-width: 56rem) {
+    .missing-grid { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: var(--s-5); }
+    .bench-panel { justify-self: end; }
+  }
+</style>

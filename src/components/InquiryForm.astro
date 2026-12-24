@@ -1,0 +1,191 @@
+---
+// The commission inquiry form. Posts to the Worker at /api/inquiry.
+// Works as a plain form; src/scripts/inquiry-form.ts improves it when
+// JavaScript is available (inline errors, no page reload, email fallback).
+import { site, categories } from '../site';
+import { budgets, maxLength, HONEYPOT } from '../inquiry';
+
+// Set PUBLIC_TURNSTILE_SITE_KEY at build time to show the Turnstile widget.
+const turnstileKey: string | undefined = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || undefined;
+const typeLabel = (c: (typeof categories)[number]) => (c.id === 'other' ? 'Something else' : c.singular);
+---
+<div class="inquiry" data-inquiry data-contact={site.contactEmail}>
+  <div class="notice" data-notice role="alert" tabindex="-1" hidden></div>
+
+  <form action="/api/inquiry" method="post" data-form>
+    <div class="summary" data-summary role="alert" hidden></div>
+
+    <div class="grid">
+      <div class="field">
+        <label for="iq-name">Your name</label>
+        <input id="iq-name" name="name" type="text" autocomplete="name" required maxlength={maxLength.name} aria-describedby="iq-name-error" />
+        <p class="error" id="iq-name-error" hidden></p>
+      </div>
+
+      <div class="field">
+        <label for="iq-email">Email</label>
+        <input id="iq-email" name="email" type="email" autocomplete="email" inputmode="email" autocapitalize="off" spellcheck="false" required maxlength={maxLength.email} aria-describedby="iq-email-hint iq-email-error" />
+        <p class="hint" id="iq-email-hint">I reply to this address.</p>
+        <p class="error" id="iq-email-error" hidden></p>
+      </div>
+
+      <div class="field">
+        <label for="iq-type">What would you like made?</label>
+        <select id="iq-type" name="type" required aria-describedby="iq-type-error">
+          <option value="">Choose one</option>
+          {categories.map((c) => <option value={c.id}>{typeLabel(c)}</option>)}
+        </select>
+        <p class="error" id="iq-type-error" hidden></p>
+      </div>
+
+      <div class="field">
+        <label for="iq-size">Rough size <span class="opt">(optional)</span></label>
+        <input id="iq-size" name="size" type="text" autocomplete="off" maxlength={maxLength.size} aria-describedby="iq-size-hint iq-size-error" />
+        <p class="hint" id="iq-size-hint">Inches or centimetres, or the space it has to fit.</p>
+        <p class="error" id="iq-size-error" hidden></p>
+      </div>
+
+      <div class="field field--wide">
+        <label for="iq-description">Describe the piece</label>
+        <textarea id="iq-description" name="description" rows="7" required maxlength={maxLength.description} aria-describedby="iq-description-hint iq-description-error"></textarea>
+        <p class="hint" id="iq-description-hint">What it is for, where it will live and anything it has to hold or match. A few sentences is plenty.</p>
+        <p class="error" id="iq-description-error" hidden></p>
+      </div>
+
+      <h3 class="group field--wide">If you already know</h3>
+
+      <div class="field">
+        <label for="iq-wood">Wood <span class="opt">(optional)</span></label>
+        <input id="iq-wood" name="wood" type="text" autocomplete="off" maxlength={maxLength.wood} aria-describedby="iq-wood-hint iq-wood-error" />
+        <p class="hint" id="iq-wood-hint">A species, or just light, warm or dark.</p>
+        <p class="error" id="iq-wood-error" hidden></p>
+      </div>
+
+      <div class="field">
+        <label for="iq-budget">Budget <span class="opt">(optional)</span></label>
+        <select id="iq-budget" name="budget" aria-describedby="iq-budget-hint iq-budget-error">
+          <option value="">Choose a range</option>
+          {budgets.map((b) => <option value={b.id}>{b.label}</option>)}
+        </select>
+        <p class="hint" id="iq-budget-hint">Helps me suggest a wood and design that fit.</p>
+        <p class="error" id="iq-budget-error" hidden></p>
+      </div>
+
+      <div class="field">
+        <label for="iq-timeline">Needed by <span class="opt">(optional)</span></label>
+        <input id="iq-timeline" name="timeline" type="text" autocomplete="off" maxlength={maxLength.timeline} aria-describedby="iq-timeline-hint iq-timeline-error" />
+        <p class="hint" id="iq-timeline-hint">A date, an occasion, or no rush.</p>
+        <p class="error" id="iq-timeline-error" hidden></p>
+      </div>
+
+      <div class="field">
+        <label for="iq-reference">Link to something similar <span class="opt">(optional)</span></label>
+        <input id="iq-reference" name="reference" type="url" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength={maxLength.reference} aria-describedby="iq-reference-hint iq-reference-error" />
+        <p class="hint" id="iq-reference-hint">A photo or a page showing a piece you like.</p>
+        <p class="error" id="iq-reference-error" hidden></p>
+      </div>
+
+      <!-- Honeypot: hidden from people, tempting to bots. -->
+      <div class="hp" aria-hidden="true">
+        <label for="iq-website">Leave this field empty</label>
+        <input id="iq-website" name={HONEYPOT} type="text" tabindex="-1" autocomplete="off" />
+      </div>
+
+      {turnstileKey && (
+        <div class="field--wide">
+          <div class="cf-turnstile" data-sitekey={turnstileKey} data-theme="light" data-size="flexible"></div>
+        </div>
+      )}
+
+      <div class="send field--wide">
+        <button class="btn btn--primary" type="submit" data-submit>Send inquiry</button>
+        <p class="small">Sending this costs nothing and commits you to nothing. I use your details only to reply.</p>
+        <noscript>
+          <p class="small">
+            If this page comes back with the form empty, the inquiry was not sent.
+            {turnstileKey && 'The spam check on this form needs JavaScript. '}
+            Email <a href={`mailto:${site.contactEmail}`}>{site.contactEmail}</a> instead.
+          </p>
+        </noscript>
+      </div>
+    </div>
+  </form>
+
+  <div class="sent stack" data-sent tabindex="-1" hidden>
+    <h3>Inquiry sent</h3>
+    {/* TODO(owner): add how soon you usually reply, once you know. */}
+    <p>
+      It is in my inbox now. I read every inquiry myself and reply by email<span data-sent-to></span>,
+      usually with a few questions first.
+    </p>
+    <p>
+      After that I send a drawing with dimensions, a wood suggestion and a fixed price.
+      Nothing is owed until you say yes to those.
+    </p>
+    <p><a href="/work">Look through the work while you wait</a></p>
+  </div>
+</div>
+
+{turnstileKey && <script is:inline src="https://challenges.cloudflare.com/turnstile/v1/api.js" async defer></script>}
+
+<script>
+  import '../scripts/inquiry-form';
+</script>
+
+<style>
+  .inquiry { container-type: inline-size; }
+
+  .grid { display: grid; gap: var(--s-3); grid-template-columns: minmax(0, 1fr); }
+  @container (min-width: 36rem) {
+    .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--s-4); }
+    .field--wide { grid-column: 1 / -1; }
+  }
+
+  .field { display: flex; flex-direction: column; }
+  label { font-weight: 600; margin-bottom: 0.4rem; }
+  .opt { font-weight: 400; color: var(--ink-soft); }
+
+  input, select, textarea {
+    width: 100%; min-height: 3rem; margin: 0; padding: 0.65rem 0.8rem;
+    font: inherit; font-size: max(1rem, var(--step-0)); line-height: 1.4; color: var(--ink);
+    background-color: var(--panel);
+    border: 1px solid var(--rule-strong); border-radius: var(--radius);
+    transition: border-color 0.15s;
+  }
+  textarea { min-height: 10.5rem; line-height: 1.5; resize: vertical; }
+  select {
+    appearance: none; padding-right: 2.5rem; text-overflow: ellipsis;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8' fill='none' stroke='%231c2623' stroke-width='1.5'%3E%3Cpath d='M1 1.5l5 5 5-5'/%3E%3C/svg%3E");
+    background-repeat: no-repeat; background-position: right 0.9rem center; background-size: 0.75rem;
+  }
+  :is(input, select, textarea):hover { border-color: var(--ink); }
+  :is(input, select, textarea):focus-visible { border-color: var(--ink); outline-offset: 1px; }
+  :is(input, select, textarea)[aria-invalid='true'] { border-color: var(--barn); border-left-width: 4px; }
+
+  .hint { order: 3; margin-top: 0.4rem; font-size: var(--step--1); color: var(--ink-soft); }
+  .error { order: 2; margin-top: 0.4rem; font-weight: 600; color: var(--barn); }
+
+  .group {
+    margin-top: var(--s-2); padding-top: var(--s-3); border-top: 1px solid var(--rule);
+    font-size: var(--step-1);
+  }
+
+  .hp { position: absolute; left: -200vw; width: 1px; height: 1px; overflow: hidden; }
+
+  .send { display: grid; gap: var(--s-2); justify-items: start; margin-top: var(--s-1); }
+  .send .btn { min-width: 11rem; }
+
+  /* Messages. A bar down the left edge, no box. */
+  .summary, .notice {
+    margin-bottom: var(--s-4); padding: 0.1rem 0 0.1rem var(--s-2);
+    border-left: 4px solid var(--barn);
+  }
+  .summary :global(p), .notice :global(p) { font-weight: 600; }
+  .notice :global(p + p) { margin-top: 0.5rem; font-weight: 400; }
+  .summary :global(ul) { list-style: none; margin-top: 0.5rem; display: grid; gap: 0.25rem; }
+  .summary :global(a) { color: var(--barn); }
+
+  .sent { border-top: 2px solid var(--ink); padding-top: var(--s-3); }
+  .sent h3 { font-size: var(--step-2); }
+  .sent:focus, .notice:focus { outline: none; }
+</style>

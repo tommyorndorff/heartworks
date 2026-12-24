@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://works.heartofthewoods.net/sitemap-index.xml

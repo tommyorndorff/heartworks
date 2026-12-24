@@ -1,0 +1,149 @@
+---
+// A measured line drawing of a piece, used wherever there is no photo yet
+// and as the hero illustration. Pure SVG, no images.
+import type { CategoryId } from '../site';
+
+interface Props {
+  kind: CategoryId;
+  tone?: 'maple' | 'ash' | 'oak' | 'cherry' | 'walnut';
+  variant?: number;
+  /** Show dimension lines with these labels. */
+  width?: string;
+  height?: string;
+  /** Animate the dimension lines once on load (hero only). */
+  draw?: boolean;
+  title?: string;
+}
+const { kind, tone = 'oak', variant = 0, width, height, draw = false, title } = Astro.props;
+const dims = Boolean(width || height);
+
+// Per-kind extents, used to place dimension lines: [left, right, top, bottom].
+const v = variant % 3;
+const tableW = [220, 180, 250][v];
+const tableTop = [130, 110, 160][v];
+const boxW = [220, 170, 250][v];
+const boxH = [105, 130, 80][v];
+const chairBack = [70, 96, 52][v];
+
+const ext: Record<string, [number, number, number, number]> = {
+  tables: [200 - tableW / 2, 200 + tableW / 2, tableTop, 320],
+  boxes: [200 - boxW / 2 - 4, 200 + boxW / 2 + 4, 320 - boxH - 20, 320],
+  chairs: [108, 292, chairBack, 320],
+  other: [120, 280, 96, 320],
+};
+const [L, R, T, B] = ext[kind];
+const tl = 200 - tableW / 2; // table left
+const bl = 200 - boxW / 2; // box left
+const by = 320 - boxH; // box top
+const fingers = Math.max(3, Math.round(boxH / 22));
+const spindles = [5, 7, 4][v];
+---
+
+<svg
+  class:list={['drawing', { 'drawing--draw': draw }]}
+  viewBox="0 0 400 400"
+  role={title ? 'img' : 'presentation'}
+  aria-label={title}
+  aria-hidden={title ? undefined : 'true'}
+  style={`--wood: var(--wood-${tone})`}
+>
+  {kind !== 'other' && <line class="floor" x1="40" y1="320" x2="360" y2="320" />}
+
+  {kind === 'tables' && (
+    <g class="piece">
+      <rect x={tl + 26} y="250" width={tableW - 52} height="8" />
+      <polygon points={`${tl + 18},${tableTop + 14} ${tl + 38},${tableTop + 14} ${tl + 30},320 ${tl + 21},320`} />
+      <polygon points={`${tl + tableW - 38},${tableTop + 14} ${tl + tableW - 18},${tableTop + 14} ${tl + tableW - 21},320 ${tl + tableW - 30},320`} />
+      <rect x={tl + 18} y={tableTop + 14} width={tableW - 36} height="30" />
+      <rect class="inset" x={tl + 56} y={tableTop + 20} width={tableW - 112} height="18" />
+      <circle class="pull" cx="200" cy={tableTop + 29} r="3" />
+      <rect class="top" x={tl} y={tableTop} width={tableW} height="14" />
+    </g>
+  )}
+
+  {kind === 'boxes' && (
+    <g class="piece">
+      <rect x={bl} y={by} width={boxW} height={boxH} />
+      {Array.from({ length: fingers }, (_, i) => i).filter((i) => i % 2 === 0).map((i) => (
+        <>
+          <rect class="endgrain" x={bl} y={by + (i * boxH) / fingers} width="14" height={boxH / fingers} />
+          <rect class="endgrain" x={bl + boxW - 14} y={by + (i * boxH) / fingers} width="14" height={boxH / fingers} />
+        </>
+      ))}
+      <rect class="top" x={bl - 4} y={by - 20} width={boxW + 8} height="20" />
+      <rect class="endgrain" x="184" y={by - 28} width="32" height="8" />
+    </g>
+  )}
+
+  {kind === 'chairs' && (
+    <g class="piece">
+      {Array.from({ length: spindles }, (_, i) => (
+        <rect x={150 + (i * 100) / (spindles - 1) - 2.5} y={chairBack + 18} width="5" height={210 - chairBack - 18} />
+      ))}
+      <rect x="120" y={chairBack + 8} width="10" height={202 - chairBack} />
+      <rect x="270" y={chairBack + 8} width="10" height={202 - chairBack} />
+      <rect class="top" x="112" y={chairBack} width="176" height="22" rx="9" />
+      <rect x="121" y="278" width="158" height="6" />
+      <polygon points="122,224 137,224 119,320 109,320" />
+      <polygon points="263,224 278,224 291,320 281,320" />
+      <rect class="top" x="108" y="210" width="184" height="14" rx="3" />
+    </g>
+  )}
+
+  {kind === 'other' && (
+    <g class="piece">
+      <rect class="top" x="120" y="96" width="160" height="224" rx={[18, 6, 60][v]} />
+      <path class="grain" d="M150 150 C 160 200, 142 250, 152 300 M176 120 C 190 190, 168 240, 180 310 M206 165 C 216 210, 198 260, 210 312 M236 120 C 250 180, 230 250, 242 308 M262 150 C 270 200, 256 250, 264 296" />
+      <circle class="hole" cx="200" cy="124" r="9" />
+    </g>
+  )}
+
+  {dims && (
+    <g class="dims">
+      {width && (
+        <>
+          <line class="dim dim-w" x1={L} y1={T - 34} x2={R} y2={T - 34} />
+          <path class="dim tick" d={`M${L} ${T - 42} V${T - 26} M${R} ${T - 42} V${T - 26}`} />
+          <text x={(L + R) / 2} y={T - 44} text-anchor="middle">{width}</text>
+        </>
+      )}
+      {height && (
+        <>
+          <line class="dim dim-h" x1={R + 34} y1={T} x2={R + 34} y2={B} />
+          <path class="dim tick" d={`M${R + 26} ${T} H${R + 42} M${R + 26} ${B} H${R + 42}`} />
+          <text x={R + 50} y={(T + B) / 2} text-anchor="middle" transform={`rotate(90 ${R + 50} ${(T + B) / 2})`}>{height}</text>
+        </>
+      )}
+    </g>
+  )}
+</svg>
+
+<style>
+  .drawing { width: 100%; height: 100%; }
+  .piece :is(rect, polygon, circle, path) {
+    fill: var(--wood);
+    stroke: var(--ink);
+    stroke-width: 1.6;
+    stroke-linejoin: round;
+    vector-effect: non-scaling-stroke;
+  }
+  .piece .top { fill: color-mix(in srgb, var(--wood) 86%, white); }
+  .piece .endgrain { fill: color-mix(in srgb, var(--wood) 72%, var(--ink)); }
+  .piece .inset { fill: color-mix(in srgb, var(--wood) 92%, var(--ink)); }
+  .piece .pull { fill: var(--ink); }
+  .piece .hole { fill: var(--panel); }
+  .piece .grain { fill: none; stroke: color-mix(in srgb, var(--wood) 60%, var(--ink)); stroke-width: 1; }
+  .floor { stroke: var(--rule-strong); stroke-width: 1; vector-effect: non-scaling-stroke; }
+  .dim { fill: none; stroke: var(--paint); stroke-width: 1.2; vector-effect: non-scaling-stroke; }
+  .dims text { font: 500 13px var(--font-body); fill: var(--paint); font-variant-numeric: tabular-nums; }
+
+  /* The one piece of load motion on the site: dimension lines measure the piece. */
+  .dim-w, .dim-h { transform-box: fill-box; }
+  .dim-w { transform-origin: 0 50%; }
+  .dim-h { transform-origin: 50% 0; }
+  .drawing--draw .dim-w { transform: scaleX(0); animation: measure 0.7s 0.35s cubic-bezier(0.6, 0, 0.2, 1) forwards; }
+  .drawing--draw .dim-h { transform: scaleY(0); animation: measure 0.7s 0.75s cubic-bezier(0.6, 0, 0.2, 1) forwards; }
+  .drawing--draw :is(.tick, .dims text) { opacity: 0; animation: appear 0.35s 1.4s forwards; }
+  @keyframes measure { to { transform: none; } }
+  @keyframes appear { to { opacity: 1; } }
+</style>

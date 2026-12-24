@@ -1,0 +1,52 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "heartworks",
+  "main": "worker/index.ts",
+  "compatibility_date": "2026-12-17",
+
+  // The static site. Astro builds it into ./dist (npm run build).
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    // Files are served straight from the edge. The Worker only runs for the API.
+    "run_worker_first": ["/api/*"],
+    // Unknown addresses get the site's own 404.html with a 404 status.
+    "not_found_handling": "404-page",
+    "html_handling": "auto-trailing-slash"
+  },
+
+  // Cloudflare Email Service. The inquiry form sends one plain-text email per
+  // inquiry through this binding. Under `wrangler dev` nothing is delivered:
+  // the email is printed to the terminal and saved to a temporary file.
+  "send_email": [
+    {
+      "name": "EMAIL"
+      // Once you know the address inquiries go to, lock the binding to it so
+      // this Worker cannot email anyone else. It must match INQUIRY_TO.
+      // "allowed_destination_addresses": ["you@example.com"]
+    }
+  ],
+
+  "vars": {
+    // The sender. Any address at a domain you have onboarded to Email Service
+    // (dashboard: Compute > Email Service > Email Sending). The mailbox does
+    // not need to exist: replies go to the visitor through Reply-To.
+    // TODO(owner): change if you onboard a different domain.
+    "INQUIRY_FROM": "inquiries@heartofthewoods.net"
+
+    // INQUIRY_TO (where inquiries are delivered) and TURNSTILE_SECRET are not
+    // kept in this file. Set them once with:
+    //   npx wrangler secret put INQUIRY_TO
+    //   npx wrangler secret put TURNSTILE_SECRET
+    // Until INQUIRY_TO is set the form answers "not_configured" and offers
+    // visitors a ready-written email instead.
+  },
+
+  // TODO(owner): turn this on when heartofthewoods.net is in this Cloudflare
+  // account. It creates the DNS record and certificate for the subdomain.
+  // "routes": [
+  //   { "pattern": "works.heartofthewoods.net", "custom_domain": true }
+  // ],
+
+  "observability": { "enabled": true }
+}

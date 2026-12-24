@@ -1,0 +1,29 @@
+---
+// Where a plain form post (no JavaScript) lands after the Worker has sent the inquiry.
+import Base from '../../layouts/Base.astro';
+---
+
+<Base title="Inquiry sent" description="Your commission inquiry has been sent." noindex>
+  <section class="sent">
+    <div class="wrap stack" style="--flow: var(--s-3)">
+      <h1>Inquiry sent</h1>
+      {/* TODO(owner): add how soon you usually reply, once you know. */}
+      <p class="lede">
+        It is in my inbox now. I read every inquiry myself and reply by email,
+        usually with a few questions first.
+      </p>
+      <p>
+        After that I send a drawing with dimensions, a wood suggestion and a fixed price.
+        Nothing is owed until you say yes to those.
+      </p>
+      <div class="actions">
+        <a class="btn btn--primary" href="/work">See the work</a>
+        <a class="btn" href="/">Back to the home page</a>
+      </div>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .sent { padding-block: clamp(2.5rem, 1rem + 6vw, 6rem) var(--s-6); }
+</style>

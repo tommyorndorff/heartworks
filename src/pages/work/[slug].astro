@@ -1,0 +1,231 @@
+---
+import { Image, getImage } from 'astro:assets';
+import { getCollection, render } from 'astro:content';
+import type { CollectionEntry } from 'astro:content';
+import type { GetStaticPaths } from 'astro';
+import Base from '../../layouts/Base.astro';
+import ShopDrawing from '../../components/ShopDrawing.astro';
+import ProjectCard from '../../components/ProjectCard.astro';
+import Lightbox from '../../components/Lightbox.astro';
+import { categoryLabel, categorySingular } from '../../site';
+
+export const getStaticPaths = (async () => {
+  const all = (await getCollection('projects')).sort((a, b) => a.data.order - b.data.order);
+  return all.map((project, i) => ({
+    params: { slug: project.id },
+    props: {
+      project,
+      prev: all[i - 1],
+      next: all[i + 1],
+      related: all.filter((p) => p.id !== project.id && p.data.category === project.data.category).slice(0, 3),
+    },
+  }));
+}) satisfies GetStaticPaths;
+
+interface Props {
+  project: CollectionEntry<'projects'>;
+  prev?: CollectionEntry<'projects'>;
+  next?: CollectionEntry<'projects'>;
+  related: CollectionEntry<'projects'>[];
+}
+const { project, prev, next, related } = Astro.props;
+const d = project.data;
+const { Content } = await render(project);
+
+const singular = categorySingular(d.category);
+const plural = categoryLabel(d.category);
+
+// Photos: the cover first, then any further images.
+const sources = [
+  ...(d.cover ? [{ src: d.cover, alt: d.coverAlt ?? `${d.title}, ${singular.toLowerCase()} in ${d.wood.toLowerCase()}` }] : []),
+  ...d.images,
+];
+const photos = await Promise.all(
+  sources.map(async (p) => ({
+    ...p,
+    // The full-size file the lightbox (or a plain click without JavaScript) opens.
+    full: await getImage({ src: p.src, width: Math.min(p.src.width, 2000) }),
+  })),
+);
+const [cover, ...more] = photos;
+
+// Dimension labels for the drawing. Only boxes and tables written as
+// "W × D × H unit" map cleanly onto the front view; anything else gets none.
+const dimLabels = () => {
+  if (d.category !== 'boxes' && d.category !== 'tables') return {};
+  const m = d.dimensions?.match(/^(\S+)\s*[×x]\s*\S+\s*[×x]\s*(\S+)\s+(in|cm|mm)$/);
+  return m ? { width: `${m[1]} ${m[3]}`, height: `${m[2]} ${m[3]}` } : {};
+};
+const { width: dimW, height: dimH } = dimLabels();
+const drawingTitle =
+  `Shop drawing of a ${singular.toLowerCase()} in ${d.wood.toLowerCase()}` +
+  (dimW && dimH ? `, ${dimW} wide and ${dimH} tall` : '');
+
+const statusText = { sold: 'Sold', available: 'Available now', commission: 'Made to commission', sample: '' }[d.status];
+const specs = [
+  { label: 'Type', value: singular, href: `/work?type=${d.category}` },
+  { label: 'Wood', value: d.wood },
+  { label: 'Finish', value: d.finish },
+  { label: 'Size', value: d.dimensions },
+  { label: 'Year', value: d.year ? String(d.year) : undefined },
+  { label: 'Status', value: d.placeholder ? undefined : statusText },
+].filter((s) => s.value);
+
+const commissionHref = `/commissions?piece=${encodeURIComponent(d.title)}&type=${d.category}#inquiry`;
+---
+
+<Base title={d.title} description={d.summary}>
+  <article class="piece">
+    <div class="wrap">
+      <p class="back"><a href="/work">All work</a></p>
+
+      <div class="layout">
+        <div class="media">
+          {cover ? (
+            <>
+              <a class="photo photo--cover" href={cover.full.src} data-lightbox data-caption={cover.alt}>
+                <Image
+                  src={cover.src}
+                  alt={cover.alt}
+                  widths={[480, 800, 1200, 1600]}
+                  sizes="(min-width: 56rem) 55vw, 100vw"
+                  loading="eager"
+                  fetchpriority="high"
+                />
+                <span class="visually-hidden">View larger</span>
+              </a>
+              {more.length > 0 && (
+                <ul class="thumbs" role="list">
+                  {more.map((p) => (
+                    <li>
+                      <a class="photo" href={p.full.src} data-lightbox data-caption={p.alt}>
+                        <Image src={p.src} alt={p.alt} widths={[320, 480, 800]} sizes="(min-width: 56rem) 27vw, 50vw" />
+                        <span class="visually-hidden">View larger</span>
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </>
+          ) : (
+            <figure class="drawing">
+              <div class="sheet">
+                <ShopDrawing
+                  kind={d.category}
+                  tone={d.drawing.tone}
+                  variant={d.drawing.variant}
+                  width={dimW}
+                  height={dimH}
+                  title={drawingTitle}
+                />
+              </div>
+              <figcaption class="small">A shop drawing stands in until this piece is photographed.</figcaption>
+            </figure>
+          )}
+        </div>
+
+        <div class="info">
+          <header class="stack">
+            <h1>{d.title}</h1>
+            {d.placeholder && <p><span class="tag-sample">Sample, photo coming soon</span></p>}
+            <p class="lede">{d.summary}</p>
+          </header>
+
+          <dl class="specs">
+            {specs.map((s) => (
+              <div>
+                <dt>{s.label}</dt>
+                <dd>{s.href ? <a href={s.href}>{s.value}</a> : s.value}</dd>
+              </div>
+            ))}
+          </dl>
+
+          <div class="prose stack">
+            <Content />
+          </div>
+
+          <p class="actions">
+            <a class="btn btn--primary" href={commissionHref}>Commission something like this</a>
+          </p>
+        </div>
+      </div>
+
+      {(prev || next) && (
+        <nav class="pager" aria-label="More pieces">
+          {prev && (
+            <a class="pager-prev" href={`/work/${prev.id}`}>
+              <span class="small">Previous piece</span>
+              <span class="pager-title">{prev.data.title}</span>
+            </a>
+          )}
+          {next && (
+            <a class="pager-next" href={`/work/${next.id}`}>
+              <span class="small">Next piece</span>
+              <span class="pager-title">{next.data.title}</span>
+            </a>
+          )}
+        </nav>
+      )}
+    </div>
+  </article>
+
+  {related.length > 0 && (
+    <section class="band band--ruled" aria-labelledby="related">
+      <div class="wrap">
+        <div class="head">
+          <h2 id="related">More {plural.toLowerCase()}</h2>
+          <a href={`/work?type=${d.category}`}>See all {plural.toLowerCase()}</a>
+        </div>
+        <div class="cards">
+          {related.map((p) => <ProjectCard project={p} />)}
+        </div>
+      </div>
+    </section>
+  )}
+
+  <Lightbox count={photos.length} label={`Photos of ${d.title}`} />
+</Base>
+
+<style>
+  .piece { padding-block: var(--s-4) var(--s-5); }
+  .back { margin-bottom: var(--s-3); font-size: var(--step--1); }
+
+  .layout { display: grid; gap: var(--s-4); }
+  .layout > * { min-width: 0; }
+  @media (min-width: 56rem) {
+    .layout { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: var(--s-5); align-items: start; }
+    .info { position: sticky; top: var(--s-3); }
+  }
+
+  /* media */
+  .media { display: grid; gap: var(--s-2); }
+  .photo { display: block; border: 1px solid var(--rule); border-radius: var(--radius); overflow: hidden; background: var(--panel); cursor: zoom-in; }
+  .photo:hover { border-color: var(--ink); }
+  .photo :global(img) { width: 100%; }
+  .thumbs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-2); list-style: none; }
+  .thumbs .photo :global(img) { aspect-ratio: 4 / 3; object-fit: cover; }
+
+  .drawing { margin: 0; display: grid; gap: var(--s-1); }
+  .sheet { aspect-ratio: 1; background: var(--panel); border: 1px solid var(--rule); border-radius: var(--radius); }
+
+  /* info */
+  .info { display: grid; gap: var(--s-4); }
+  .info h1 { font-size: var(--step-3); line-height: 1.05; letter-spacing: -0.02em; }
+  .info header { --flow: var(--s-2); }
+  .specs { border-bottom: 1px solid var(--rule); }
+  .prose { --flow: var(--s-2); }
+  .prose :global(:is(ul, ol)) { padding-left: 1.2em; max-width: var(--measure); }
+  .prose :global(:is(h2, h3)) { font-size: var(--step-1); line-height: 1.2; letter-spacing: 0; margin-top: var(--s-3); }
+
+  /* previous and next */
+  .pager {
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-3);
+    margin-top: var(--s-5); padding-top: var(--s-3); border-top: 1px solid var(--rule);
+  }
+  .pager a { display: grid; gap: 0.2rem; text-decoration: none; align-content: start; }
+  .pager-next { grid-column: 2; text-align: right; }
+  .pager-title { font-family: var(--font-display); font-weight: 600; font-size: var(--step-1); line-height: 1.2; color: var(--ink); }
+  .pager a:hover .pager-title { text-decoration: underline; text-decoration-thickness: 2px; }
+
+  .cards { display: grid; gap: var(--s-4) var(--s-3); grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr)); }
+</style>
