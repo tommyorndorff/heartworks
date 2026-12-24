@@ -1,22 +1,15 @@
 ---
-import '@fontsource-variable/besley';
-import '@fontsource-variable/hanken-grotesk';
+import '@fontsource-variable/fraunces/full.css';
+import '@fontsource-variable/fraunces/full-italic.css';
+import '@fontsource-variable/karla';
 import '../styles/global.css';
-import Header from '../components/Header.astro';
-import Footer from '../components/Footer.astro';
 import { site } from '../site';
 
-interface Props {
-  title?: string;
-  description?: string;
-  /** Path to a social image, defaults to /og.png */
-  image?: string;
-  noindex?: boolean;
-}
-const { title, description = site.description, image = '/og.png', noindex = false } = Astro.props;
+interface Props { title?: string; description?: string; noindex?: boolean }
+const { title, description = site.description, noindex = false } = Astro.props;
 const fullTitle = title ? `${title} | ${site.name}` : `${site.name}: handmade boxes, chairs and side tables`;
 const canonical = new URL(Astro.url.pathname, site.url).href;
-const ogImage = new URL(image, site.url).href;
+const year = new Date().getFullYear();
 ---
 <!doctype html>
 <html lang="en">
@@ -27,24 +20,21 @@ const ogImage = new URL(image, site.url).href;
     <meta name="description" content={description} />
     <link rel="canonical" href={canonical} />
     {noindex && <meta name="robots" content="noindex" />}
-    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-    <meta name="theme-color" content="#eceee8" />
+    <link rel="icon" href="/favicon.ico" sizes="any" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <meta name="theme-color" content="#14211a" />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content={site.name} />
     <meta property="og:title" content={fullTitle} />
     <meta property="og:description" content={description} />
     <meta property="og:url" content={canonical} />
-    <meta property="og:image" content={ogImage} />
-    <meta name="twitter:card" content="summary_large_image" />
-    <link rel="sitemap" href="/sitemap-index.xml" />
-    <slot name="head" />
   </head>
   <body>
-    <a class="skip" href="#main">Skip to content</a>
-    <Header />
-    <main id="main">
+    <main>
       <slot />
     </main>
-    <Footer />
+    <footer>
+      <p>© {year} {site.name}. A <a href={site.parent.url}>{site.parent.name}</a> company.</p>
+    </footer>
   </body>
 </html>

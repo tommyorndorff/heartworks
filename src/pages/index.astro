@@ -1,163 +1,24 @@
 ---
-import { getCollection } from 'astro:content';
 import Base from '../layouts/Base.astro';
-import ShopDrawing from '../components/ShopDrawing.astro';
-import ProjectCard from '../components/ProjectCard.astro';
-import ProcessSteps from '../components/ProcessSteps.astro';
-import StructuredData from '../components/StructuredData.astro';
+import Logo from '../components/Logo.astro';
 import { site } from '../site';
-
-const all = (await getCollection('projects')).sort((a, b) => a.data.order - b.data.order);
-const featured = all.filter((p) => p.data.featured).slice(0, 3);
-
-// What the workshop makes, laid out like a cut list.
-// TODO(owner): adjust woods and sizes to what you actually offer.
-const offer = [
-  { id: 'boxes', piece: 'Boxes', woods: 'Walnut, cherry, maple', size: 'From 6 × 4 × 3 in', note: 'Keepsake, recipe, tea and jewellery boxes' },
-  { id: 'chairs', piece: 'Chairs', woods: 'Ash, white oak', size: 'Seat height 17 to 18 in', note: 'Side chairs and dining chairs, fitted to you' },
-  { id: 'tables', piece: 'Side tables', woods: 'Cherry, walnut, oak', size: 'Around 18 × 18 × 24 in', note: 'Bedside, sofa-side and hall tables' },
-  { id: 'other', piece: 'Other pieces', woods: 'Ask', size: 'Ask', note: 'Boards, trays, shelves and one-off ideas' },
-];
+const subject = encodeURIComponent('Asking about a piece');
 ---
-
 <Base>
-  <StructuredData slot="head" />
-  <section class="hero">
-    <div class="wrap hero-grid">
-      <div class="hero-copy stack" style="--flow: var(--s-3)">
-        <h1>Boxes, chairs and side tables, made one at a time.</h1>
-        <p class="lede">
-          {site.name} is a small workshop that builds furniture to order from solid hardwood.
-          Look through the work, then tell me what you'd like made.
-        </p>
-        <div class="actions">
-          <a class="btn btn--primary" href="/commissions#inquiry">Start a commission</a>
-          <a class="btn" href="/work">See the work</a>
-        </div>
-      </div>
-      <div class="hero-art">
-        <ShopDrawing kind="tables" tone="cherry" width="18 in" height="24 in" draw title="Shop drawing of a cherry side table, 18 inches wide and 24 inches tall" />
-      </div>
+  <div class="seal"><Logo size="clamp(7rem, 5rem + 6vw, 10.5rem)" /></div>
+  <h1>
+    <span class="name-of">Heart of the Woods</span>
+    <span class="name-works">Works</span>
+  </h1>
+  <div class="details">
+    <p class="lede">Handmade boxes, chairs and side tables, built to order.</p>
+    <div class="contact">
+      {/* TODO(owner): replace with your own words. */}
+      <p class="note">
+        The workshop is just getting started and a gallery is on the way. If you have a piece in mind, send a
+        note with a rough idea and a size.
+      </p>
+      <a class="btn" href={`mailto:${site.contactEmail}?subject=${subject}`}>Email the workshop</a>
     </div>
-  </section>
-
-  <section class="band band--ruled" aria-labelledby="recent">
-    <div class="wrap">
-      <div class="head">
-        <h2 id="recent">Recent work</h2>
-        <a href="/work">See all {all.length} pieces</a>
-      </div>
-      <div class="cards">
-        {featured.map((p) => <ProjectCard project={p} />)}
-      </div>
-    </div>
-  </section>
-
-  <section class="band band--ruled" aria-labelledby="offer">
-    <div class="wrap offer-grid">
-      <div class="stack">
-        <h2 id="offer">What I make</h2>
-        <p>
-          Most commissions are one of three things. If yours is something else, ask anyway:
-          if it's made of wood and fits through the workshop door, it's probably possible.
-        </p>
-      </div>
-      <div class="cutlist-scroll">
-        <table class="cutlist">
-          <thead>
-            <tr><th scope="col">Piece</th><th scope="col">Usual woods</th><th scope="col">Usual size</th></tr>
-          </thead>
-          <tbody>
-            {offer.map((o) => (
-              <tr>
-                <th scope="row">
-                  <a href={`/work?type=${o.id}`}>{o.piece}</a>
-                  <span class="small note">{o.note}</span>
-                </th>
-                <td>{o.woods}</td>
-                <td class="num">{o.size}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-    </div>
-  </section>
-
-  <section class="band band--ruled" aria-labelledby="how">
-    <div class="wrap">
-      <div class="head"><h2 id="how">How a commission works</h2></div>
-      <ProcessSteps />
-    </div>
-  </section>
-
-  <section class="band band--ruled" aria-labelledby="maker">
-    <div class="wrap maker">
-      <h2 id="maker">One maker, one bench</h2>
-      <div class="stack">
-        {/* TODO(owner): replace with your own words. */}
-        <p>
-          I'm {site.maker}. Works is the workshop side of {site.parent.name}. I build each piece myself,
-          start to finish, so the person you write to is the person who cuts the joints.
-        </p>
-        <p>
-          That keeps the list of pieces short and the wait honest. You'll know what you're getting,
-          what it costs and when to expect it before any wood is cut.
-        </p>
-        <p><a href="/about">More about the workshop</a></p>
-      </div>
-    </div>
-  </section>
-
-  <section class="cta-band" aria-labelledby="cta">
-    <div class="wrap cta-inner">
-      <h2 id="cta">Have a piece in mind?</h2>
-      <p>Send a few details. A rough idea and a size is enough to start.</p>
-      <a class="btn btn--onpaint" href="/commissions#inquiry">Start a commission</a>
-    </div>
-  </section>
+  </div>
 </Base>
-
-<style>
-  .hero { padding-block: clamp(2.5rem, 1rem + 6vw, 6rem) var(--s-5); }
-  .hero-grid { display: grid; gap: var(--s-4); align-items: center; }
-  .hero-copy h1 { max-width: 13ch; }
-  .hero-art { background: var(--panel); border: 1px solid var(--rule); border-radius: var(--radius); aspect-ratio: 1; max-width: 34rem; width: 100%; justify-self: center; }
-  @media (min-width: 56rem) {
-    .hero-grid { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: var(--s-5); }
-    .hero-art { justify-self: end; }
-  }
-
-  .cards { display: grid; gap: var(--s-4) var(--s-3); grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); }
-  @media (min-width: 56rem) { .cards { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
-
-  .offer-grid { display: grid; gap: var(--s-4); }
-  @media (min-width: 56rem) {
-    .offer-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1.7fr); gap: var(--s-5); }
-  }
-  .cutlist-scroll { overflow-x: auto; }
-  .cutlist { width: 100%; border-collapse: collapse; text-align: left; }
-  .cutlist th, .cutlist td { padding: 0.9rem 1.25rem 0.9rem 0; border-top: 1px solid var(--rule); vertical-align: top; }
-  .cutlist thead th { border-top: 2px solid var(--ink); font-weight: 500; font-size: var(--step--1); color: var(--ink-soft); padding-block: 0.5rem; }
-  .cutlist tbody th { font-family: var(--font-display); font-weight: 600; font-size: var(--step-1); line-height: 1.2; }
-  .cutlist tbody th a { color: var(--ink); }
-  .cutlist .note { display: block; font-family: var(--font-body); font-weight: 400; margin-top: 0.3rem; }
-  .cutlist .num { font-variant-numeric: tabular-nums; white-space: nowrap; }
-  .cutlist tbody tr:last-child :is(th, td) { border-bottom: 1px solid var(--rule); }
-  @media (max-width: 36rem) {
-    .cutlist thead { display: none; }
-    .cutlist tr { display: grid; padding-block: 0.9rem; border-top: 1px solid var(--rule); }
-    .cutlist th, .cutlist td { border: 0 !important; padding: 0.1rem 0; }
-    .cutlist td { color: var(--ink-soft); }
-  }
-
-  .maker { display: grid; gap: var(--s-3); }
-  @media (min-width: 56rem) {
-    .maker { grid-template-columns: minmax(0, 1fr) minmax(0, 1.7fr); gap: var(--s-5); }
-  }
-
-  .cta-band { background: var(--paint); color: #fff; padding-block: var(--s-5); }
-  .cta-inner { display: grid; gap: var(--s-2); justify-items: start; }
-  .cta-inner p { color: rgb(255 255 255 / 0.88); font-size: var(--step-1); }
-  .cta-inner .btn { margin-top: var(--s-2); }
-</style>
