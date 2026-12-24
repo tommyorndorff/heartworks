@@ -9,22 +9,18 @@
   "scripts": {
     "dev": "astro dev",
     "build": "astro build",
-    "check": "astro check && tsc -p worker",
-    "preview": "astro build && wrangler dev",
-    "deploy": "astro build && wrangler deploy",
-    "og": "node scripts/make-og.mjs"
+    "check": "astro check",
+    "preview": "astro build && wrangler pages dev ./dist",
+    "deploy": "astro build && wrangler pages deploy ./dist --project-name heart-of-the-woods-works"
   },
   "dependencies": {
     "@astrojs/sitemap": "^3.7.8",
-    "@fontsource-variable/besley": "^5.3.1",
-    "@fontsource-variable/hanken-grotesk": "^5.3.1",
+    "@fontsource-variable/fraunces": "^5.3.2",
+    "@fontsource-variable/karla": "^5.3.1",
     "astro": "^7.4.1"
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.12",
-    "@cloudflare/workers-types": "^5.20261217.1",
-    "fontkitten": "^1.0.3",
-    "sharp": "^0.35.6",
     "typescript": "^6.0.3",
     "wrangler": "^4.177.0"
   }

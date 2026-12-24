@@ -15,7 +15,7 @@ PORT ?= 4321
 STAMP := node_modules/.package-lock.json
 
 .DEFAULT_GOAL := help
-.PHONY: help serve install build check preview stop clean node-check
+.PHONY: help serve install build check preview deploy stop clean node-check
 
 help: ## Show this list
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | sed -E 's/:.*## /\t/' | awk -F '\t' '{ printf "  make %-9s %s\n", $$1, $$2 }'
@@ -39,8 +39,11 @@ build: install ## Build the static site into dist/
 check: install ## Type-check the site and the Worker
 	$(RUN) npm run check
 
-preview: install ## Build, then run the site and Worker as deployed (wrangler dev)
+preview: install ## Build, then serve the built site the way Cloudflare Pages does
 	$(RUN) npm run preview
+
+deploy: install ## Build, then publish to Cloudflare Pages (heart-of-the-woods-works)
+	$(RUN) npm run deploy
 
 stop: ## Stop a dev server left running in the background
 	-$(RUN) npx astro dev stop

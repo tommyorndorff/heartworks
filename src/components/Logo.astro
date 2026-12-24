@@ -1,0 +1,63 @@
+---
+// The Works mark: the end of a log. Bark at the edge, growth rings inside,
+// and the name set in the heartwood at the centre.
+// Drawn in currentColor so it takes the colour of the text around it.
+// `ground` is the colour behind the logo, used to cut the check through the rings.
+interface Props { size?: string; ground?: string; label?: string }
+const { size = '9rem', ground = 'var(--pine-900)', label = 'H. W. Works: Heart of the Woods Works' } = Astro.props;
+
+const C = 200;
+// A tree is never round. Every ring shares the same slow lobes (the trunk's
+// shape), which grow stronger toward the bark, plus a little wobble of its own.
+function ring(r: number, seed: number, rough = 0) {
+  const t = r / 190; // 0 at the pith, 1 at the bark
+  const pts: string[] = [];
+  const N = 180;
+  for (let i = 0; i < N; i++) {
+    const a = (i / N) * Math.PI * 2;
+    const lobes =
+      0.034 * Math.cos(a - 0.7) + 0.022 * Math.cos(2 * a + 1.1) + 0.012 * Math.cos(3 * a - 2.0) + 0.007 * Math.cos(5 * a + 0.4);
+    // Kept smaller than the narrowest gap so neighbouring rings never cross.
+    const own = 0.0022 * Math.sin(4 * a + seed * 1.7) + 0.0016 * Math.sin(7 * a + seed * 2.9);
+    const bark = rough * (0.008 * Math.sin(17 * a + seed) + 0.006 * Math.sin(29 * a + seed * 3.1) + 0.004 * Math.sin(43 * a + 1.3));
+    const rr = r * (1 + lobes * (0.35 + 0.65 * t) + own + bark);
+    // The pith sits a little off centre, as it does in a real trunk.
+    const ox = 5 * (1 - t), oy = -4 * (1 - t);
+    pts.push(`${(C + ox + rr * Math.cos(a)).toFixed(1)} ${(C + oy + rr * Math.sin(a)).toFixed(1)}`);
+  }
+  return `M${pts.join(' L')} Z`;
+}
+
+// Good years and lean years: the gaps between rings are uneven.
+const gaps = [10, 7, 12, 8, 6, 10, 13, 9];
+let r = 100;
+const rings = gaps.map((g, i) => { const d = ring(r, i + 1); r += g; return d; });
+const barkInner = ring(181, 30, 0.35);
+const barkOuter = ring(190, 31, 1);
+---
+<svg class="logo" viewBox="0 0 400 400" role="img" aria-label={label} style={`width:${size};--ground:${ground}`}>
+  <path class="bark" d={barkOuter} />
+  <path class="line" d={barkInner} />
+  {rings.map((d, i) => <path class:list={['line', { heart: i === 0 }]} d={d} />)}
+
+  {/* a drying check: a thin wedge that opens toward the bark */}
+  <path class="check" d="M292 104 L 331 60 L 337 67 Z" />
+
+  <g class="name" text-anchor="middle" aria-hidden="true">
+    <text class="hw" x="204" y="192">H. W.</text>
+    <text class="works" x="204" y="240"><tspan class="cap">W</tspan>ORKS</text>
+  </g>
+</svg>
+
+<style>
+  .logo { display: block; height: auto; aspect-ratio: 1; color: inherit; }
+  .line, .bark { fill: none; stroke: currentColor; stroke-linejoin: round; }
+  .line { stroke-width: 1.1; }
+  .line.heart { stroke-width: 1.8; }
+  .bark { stroke-width: 4.5; }
+  .check { fill: var(--ground); stroke: currentColor; stroke-width: 1.1; stroke-linejoin: round; }
+  .name text { font-family: var(--font-display); font-weight: 400; fill: currentColor; font-variation-settings: 'opsz' 100; }
+  .name .hw { font-size: 62px; letter-spacing: 0.01em; }
+  .name .works { font-size: 33px; letter-spacing: 0.09em; }
+  .name .works .cap { font-size: 44px; }
+</style>
